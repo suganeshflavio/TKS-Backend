@@ -3,7 +3,7 @@ import { asyncHandler } from "../../utils/asyncHandler";
 import { successResponse } from "../../utils/response";
 import { AppError } from "../../utils/errors/AppError";
 import { resolveIsActive } from "../../utils/resolveIsActive";
-import { createNotesSchema, updateNotesSchema } from "./notes.validation";
+import { createNotesSchema, notesUploadUrlSchema, updateNotesSchema } from "./notes.validation";
 import { UpdateNotesDto } from "./notes.types";
 import { uploadFileToB2 } from "../../utils/b2";
 import {
@@ -12,23 +12,46 @@ import {
     getNotesByIdService,
     getNotesListService,
     permanentDeleteNotesService,
+    requestNotesUploadUrlService,
     updateNotesService
 } from "./notes.service";
 
+export const requestNotesUploadUrl = asyncHandler(async (req: Request, res: Response) => {
+
+    const payload = notesUploadUrlSchema.parse(req.body ?? {});
+
+    const data = await requestNotesUploadUrlService(payload);
+
+    return successResponse(
+        res,
+        "Notes upload URL generated successfully",
+        data
+    );
+
+});
+
 export const createNotes = asyncHandler(async (req: Request, res: Response) => {
 
-    const payload = createNotesSchema.parse(req.body);
+    const payload = createNotesSchema.parse(req.body ?? {});
 
-    if (!req.file) {
+    let notesFileId = payload.notesFileId;
+    let notesFileName = payload.notesFileName;
+
+    if (req.file) {
+        const uploaded = await uploadFileToB2(req.file, "notes");
+        notesFileId = uploaded.fileId;
+        notesFileName = uploaded.fileName;
+    }
+
+    if (!notesFileId || !notesFileName) {
         throw new AppError("Notes file is required", 400);
     }
 
-    const uploaded = await uploadFileToB2(req.file, "notes");
-
     const notes = await createNotesService({
-        ...payload,
-        notesFileId: uploaded.fileId,
-        notesFileName: uploaded.fileName
+        title: payload.title,
+        description: payload.description,
+        notesFileId,
+        notesFileName
     });
 
     return successResponse(res, "Notes Created Successfully", notes, 201);
@@ -63,7 +86,7 @@ export const getNotesById = asyncHandler(async (req: Request, res: Response) => 
 
 export const updateNotes = asyncHandler(async (req: Request, res: Response) => {
 
-    const payload = updateNotesSchema.parse(req.body);
+    const payload = updateNotesSchema.parse(req.body ?? {});
 
     const data: UpdateNotesDto = { ...payload };
 
@@ -75,6 +98,11 @@ export const updateNotes = asyncHandler(async (req: Request, res: Response) => {
         data.notesFileName = uploaded.fileName;
         // Clear any legacy Cloudinary URL so enrichNotes always prefers the
         // fresh B2-signed one once a note has a real B2 file.
+        data.notesUrl = null;
+
+    } else if (payload.notesFileId && payload.notesFileName) {
+
+        // Clear any legacy URL when replacing the file via direct B2 upload.
         data.notesUrl = null;
 
     }

@@ -1,5 +1,5 @@
 import { AppError } from "../../utils/errors/AppError";
-import { deleteB2File, getB2SignedUrl } from "../../utils/b2";
+import { createPresignedB2UploadPayload, deleteB2File, getB2SignedUrl } from "../../utils/b2";
 import { CreateNotesDto, GetNotesQueryDto, UpdateNotesDto } from "./notes.types";
 import {
     createNotesRepository,
@@ -45,11 +45,25 @@ const deleteOldNotesFile = async (
 
 };
 
+export const requestNotesUploadUrlService = async (
+    payload: { fileName: string; contentType?: "application/pdf" }
+) => {
+
+    return createPresignedB2UploadPayload(
+        "notes",
+        payload.fileName,
+        payload.contentType ?? "application/pdf"
+    );
+
+};
+
 export const createNotesService = async (
     payload: CreateNotesDto
 ) => {
 
-    return createNotesRepository(payload);
+    const notes = await createNotesRepository(payload);
+
+    return enrichNotes(notes);
 
 };
 
@@ -118,7 +132,7 @@ export const updateNotesService = async (
 
     }
 
-    return updated;
+    return enrichNotes(updated);
 
 };
 

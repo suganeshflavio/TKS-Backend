@@ -9,10 +9,13 @@ import {
   getNotesById,
   getNotesList,
   permanentDeleteNotes,
+  requestNotesUploadUrl,
   updateNotes,
 } from "./notes.controller";
 
 const router = Router();
+
+router.post("/upload-url", authenticate, isAdmin, requestNotesUploadUrl);
 
 router.get("/", authenticate, getNotesList);
 
