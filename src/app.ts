@@ -17,6 +17,7 @@ import chapterRoutes from "./modules/chapter/chapter.routes";
 import topicRoutes from "./modules/topic/topic.routes";
 import uploadRoutes from "./modules/upload/upload.routes";
 import enquiryRoutes from "./modules/enquiry/enquiry.routes";
+import watchHistoryRoutes from "./modules/watch-history/watchHistory.routes";
 
 const app = express();
 app.use(express.json());
@@ -54,6 +55,8 @@ app.use("/api/topics", topicRoutes);
 app.use("/api/uploads", uploadRoutes);
 
 app.use("/api/enquiries", enquiryRoutes);
+
+app.use("/api/watch-history", watchHistoryRoutes);
 
 app.use(
   "/api/users",

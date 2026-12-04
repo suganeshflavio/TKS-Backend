@@ -68,6 +68,8 @@ model User {
   testimonials Testimonial[]
 
   studentAttempts StudentAttempt[]
+
+  watchHistories VideoWatchHistory[]
 }
 
 // Content hierarchy: Subject -> Class -> Chapter -> Topic.
@@ -165,6 +167,8 @@ model Topic {
 
   courseTopics CourseTopic[]
 
+  watchHistories VideoWatchHistory[]
+
   @@index([chapterId])
 }
 
@@ -208,6 +212,48 @@ model Video {
   comments Comment[]
 
   attempts StudentAttempt[]
+
+  watchHistories VideoWatchHistory[]
+}
+
+model VideoWatchHistory {
+  id String @id @default(cuid())
+
+  userId String
+
+  videoId String
+
+  topicId String?
+
+  sessionId String
+
+  watchedSeconds Int @default(0)
+
+  lastPositionSeconds Int @default(0)
+
+  videoDurationSeconds Int @default(0)
+
+  completed Boolean @default(false)
+
+  startedAt DateTime @default(now())
+
+  lastWatchedAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  topic Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, sessionId])
+  @@index([userId])
+  @@index([videoId])
+  @@index([topicId])
+  @@index([lastWatchedAt])
 }
 
 // A B2 file backing an inline image/diagram embedded in rich-text content
